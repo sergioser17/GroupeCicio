@@ -30,15 +30,52 @@ document.addEventListener('DOMContentLoaded', () => {
   const mobileMenu = document.getElementById('mobile-menu');
   const mobileClose = document.getElementById('mobile-menu-close');
 
-  if (mobileToggle && mobileMenu) {
-    mobileToggle.addEventListener('click', () => {
-      mobileMenu.classList.add('active');
-      document.body.style.overflow = 'hidden';
+  const toggleMobileMenu = () => {
+    if (!mobileMenu) return;
+    const isOpen = mobileMenu.classList.contains('active');
+    if (isOpen) {
+      closeMobileMenu();
+    } else {
+      openMobileMenu();
+    }
+  };
+
+  const openMobileMenu = () => {
+    if (!mobileMenu) return;
+    mobileMenu.classList.add('active');
+    if (mobileToggle) {
+      mobileToggle.classList.add('active');
+      mobileToggle.setAttribute('aria-expanded', 'true');
+    }
+    document.body.classList.add('menu-open');
+    document.body.style.overflow = 'hidden';
+  };
+
+  if (mobileToggle) {
+    mobileToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMobileMenu();
     });
   }
 
   if (mobileClose) {
     mobileClose.addEventListener('click', closeMobileMenu);
+  }
+
+  // Close when pressing Escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeMobileMenu();
+    }
+  });
+
+  // Close mobile menu when clicking any link inside it
+  if (mobileMenu) {
+    mobileMenu.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        closeMobileMenu();
+      });
+    });
   }
 
   /* ---------- Scroll reveal ---------- */
@@ -70,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const target = document.querySelector(targetId);
       if (target) {
         e.preventDefault();
-        const navHeight = 64; // fixed navbar height
+        const navHeight = 63; // 1px less than 64px navbar height so previous section never peeks
         const targetPos = Math.round(target.getBoundingClientRect().top + window.pageYOffset - navHeight);
         window.scrollTo({ top: Math.max(0, targetPos), behavior: 'smooth' });
 
@@ -94,10 +131,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function closeMobileMenu() {
   const mobileMenu = document.getElementById('mobile-menu');
+  const mobileToggle = document.getElementById('mobile-toggle');
   if (mobileMenu) {
     mobileMenu.classList.remove('active');
-    document.body.style.overflow = '';
   }
+  if (mobileToggle) {
+    mobileToggle.classList.remove('active');
+    mobileToggle.setAttribute('aria-expanded', 'false');
+  }
+  document.body.classList.remove('menu-open');
+  document.body.style.overflow = '';
 }
 
 function handleFormSubmit(e) {
@@ -123,7 +166,7 @@ function handleFormSubmit(e) {
   // Show success feedback
   const btn = form.querySelector('#form-submit-btn');
   const originalText = btn.innerHTML;
-  btn.innerHTML = '✓ Message prêt — Redirection WhatsApp...';
+  btn.innerHTML = 'Message prêt — Redirection WhatsApp...';
   btn.style.background = '#25D366';
 
   setTimeout(() => {
@@ -168,7 +211,8 @@ function openLightbox(src, alt) {
   `;
 
   const close = document.createElement('button');
-  close.innerHTML = '✕';
+  close.setAttribute('aria-label', 'Fermer le zoom');
+  close.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
   close.style.cssText = `
     position: absolute;
     top: 1.5rem;
